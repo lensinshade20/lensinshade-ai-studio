@@ -9,12 +9,562 @@
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   </head>
-  <body class="bg-slate-950 text-white">
+  <body class="bg-slate-950 text-slate-100 antialiased selection:bg-amber-400/30 selection:text-amber-200">
     <div id="root"></div>
-    <script type="text/babel" src="./LensinShadeApp.jsx"></script>
+
     <script type="text/babel">
-      const root = ReactDOM.createRoot(document.getElementById('root'));
-      root.render(React.createElement(LensinShadeApp || App));
+      const { useState, useMemo } = React;
+
+      const THEMES = [
+        {
+          id: "fantasy",
+          name: "Fantasy & Magical Portraits",
+          tag: "Enchanted",
+          desc: "Ethereal realms, glowing embers, woodland crowns, and cinematic lighting.",
+          accent: "from-amber-500/25 to-purple-500/20",
+        },
+        {
+          id: "professional",
+          name: "Professional Portraits",
+          tag: "Studio Grade",
+          desc: "Clean editorial headshots, studio backdrops, and polished color grading.",
+          accent: "from-slate-400/20 to-amber-500/15",
+        },
+        {
+          id: "animals",
+          name: "Animal Transformations",
+          tag: "Wild & Playful",
+          desc: "Turn dogs, cats, or horses into royal guardians, mythic beasts, or storybook stars.",
+          accent: "from-amber-500/25 to-orange-500/20",
+        },
+        {
+          id: "western",
+          name: "Country & Western Themes",
+          tag: "Dust & Gold",
+          desc: "Golden-hour ranch scenes, denim-and-boots portraits, and outlaw silhouettes.",
+          accent: "from-amber-600/30 to-yellow-700/20",
+        },
+        {
+          id: "holidays",
+          name: "Christmas, Halloween & Holidays",
+          tag: "Seasonal",
+          desc: "Cozy cabin snowscapes, haunted lantern nights, and festive greeting art.",
+          accent: "from-rose-500/20 to-amber-500/20",
+        },
+        {
+          id: "backgrounds",
+          name: "Background Changes",
+          tag: "Seamless Swap",
+          desc: "Replace cluttered rooms with mountains, studios, sunsets, or custom scenes.",
+          accent: "from-sky-500/20 to-amber-500/15",
+        },
+        {
+          id: "cartoon",
+          name: "Cartoon & Animated Styles",
+          tag: "Illustrated",
+          desc: "Expressive 3D-inspired animation, comic ink, and cozy storybook frames.",
+          accent: "from-amber-400/25 to-emerald-500/15",
+        },
+        {
+          id: "memorial",
+          name: "Memorial Portraits for Beloved Pets",
+          tag: "Tribute",
+          desc: "Gentle, luminous keepsake portraits honoring pets and horses who crossed over.",
+          accent: "from-amber-200/20 to-slate-500/20",
+        },
+      ];
+
+      const PORTFOLIO = [
+        { id: 1, title: "Golden Hour Mare", theme: "Country & Western Themes", price: 18, watermark: "LENSSINSHADE • PREVIEW" },
+        { id: 2, title: "Starlight Companion", theme: "Memorial Portraits for Beloved Pets", price: 24, watermark: "LENSSINSHADE • PREVIEW" },
+        { id: 3, title: "Ember Crown", theme: "Fantasy & Magical Portraits", price: 20, watermark: "LENSSINSHADE • PREVIEW" },
+        { id: 4, title: "Velvet Studio Edit", theme: "Professional Portraits", price: 15, watermark: "LENSSINSHADE • PREVIEW" },
+        { id: 5, title: "Midnight Lanterns", theme: "Christmas, Halloween & Holidays", price: 16, watermark: "LENSSINSHADE • PREVIEW" },
+        { id: 6, title: "Ranch Comic Frame", theme: "Cartoon & Animated Styles", price: 14, watermark: "LENSSINSHADE • PREVIEW" },
+      ];
+
+      const PLANS = [
+        {
+          name: "Starter Fan",
+          monthly: 9,
+          perks: ["2 monthly portrait edits", "Water-free digital downloads", "Members-only gallery access"],
+        },
+        {
+          name: "Studio Insider",
+          monthly: 24,
+          featured: true,
+          perks: ["6 monthly edits (pets, fantasy, western)", "Priority turnaround", "10% off custom prints"],
+        },
+        {
+          name: "VIP Collector",
+          monthly: 49,
+          perks: ["15 monthly edits + memorial priority", "Background swap bundle", "Discounted live/equine session credit"],
+        },
+      ];
+
+      function App() {
+        const [selectedTheme, setSelectedTheme] = useState("all");
+        const [annualBilling, setAnnualBilling] = useState(false);
+        const [cart, setCart] = useState([]);
+        const [activeModal, setActiveModal] = useState(null); // { type: 'try' | 'guide' | 'cart', theme?: ... }
+        const [uploadPreview, setUploadPreview] = useState(null);
+        const [artistNotes, setArtistNotes] = useState("");
+        const [deliveryType, setDeliveryType] = useState("Digital Download");
+        const [bookingSubmitted, setBookingSubmitted] = useState(false);
+        const [bookingForm, setBookingForm] = useState({
+          name: "",
+          email: "",
+          sessionType: "Pet & Equine Shoot",
+          notes: "",
+        });
+
+        const filteredThemes = useMemo(() => {
+          if (selectedTheme === "all") return THEMES;
+          return THEMES.filter((t) => t.id === selectedTheme);
+        }, [selectedTheme]);
+
+        const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
+
+        const handleFileChange = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => setUploadPreview(reader.result);
+          reader.readAsDataURL(file);
+        };
+
+        const addToCart = (item) => {
+          setCart((prev) => [...prev, item]);
+        };
+
+        const getPrice = (monthly) => {
+          if (!annualBilling) return monthly;
+          return Math.round(monthly * 0.8);
+        };
+
+        return (
+          <div className="min-h-screen bg-slate-950 text-slate-100">
+            {/* Header */}
+            <header className="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/90 backdrop-blur">
+              <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+                <div>
+                  <span className="text-lg font-bold tracking-wide text-amber-400">
+                    LensinShade AI Studio
+                  </span>
+                  <p className="text-xs text-slate-400">Photography • Custom AI Portraits • Keepsakes</p>
+                </div>
+                <nav className="hidden items-center gap-6 text-sm text-slate-300 md:flex">
+                  <a href="#themes" className="hover:text-amber-300">Themes</a>
+                  <a href="#subscriptions" className="hover:text-amber-300">Subscriptions</a>
+                  <a href="#portfolio" className="hover:text-amber-300">Portfolio</a>
+                  <a href="#booking" className="hover:text-amber-300">Book Session</a>
+                </nav>
+                <button
+                  onClick={() => setActiveModal({ type: "cart" })}
+                  className="rounded-full border border-amber-400/40 bg-amber-500/15 px-4 py-1.5 text-sm font-medium text-amber-200 hover:bg-amber-500/25"
+                >
+                  Bag ({cart.length})
+                </button>
+              </div>
+            </header>
+
+            {/* Hero */}
+            <section className="relative overflow-hidden border-b border-slate-800/80 py-16">
+              <div className="mx-auto max-w-6xl px-4 text-center">
+                <p className="mb-3 inline-block rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+                  Community Portrait Studio &amp; Subscriptions
+                </p>
+                <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-white sm:text-5xl">
+                  Turn Everyday Photos, Pets &amp; Horses Into <span className="text-amber-400">Timeless Art</span>
+                </h1>
+                <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300">
+                  Browse original photography, request custom AI transformations across 8 signature styles, or join a monthly membership for recurring portrait drops.
+                </p>
+                <div className="mt-8 flex flex-wrap justify-center gap-3">
+                  <a
+                    href="#subscriptions"
+                    className="rounded-xl bg-amber-400 px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+                  >
+                    Explore Monthly Plans
+                  </a>
+                  <button
+                    onClick={() => {
+                      setUploadPreview(null);
+                      setArtistNotes("");
+                      setActiveModal({ type: "try", theme: THEMES[0] });
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-6 py-3 text-sm font-semibold text-slate-100 hover:border-amber-400/50"
+                  >
+                    Try a Portrait Style
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* 8 Themes */}
+            <section id="themes" className="mx-auto max-w-6xl px-4 py-16">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <h2 className="text-2xl font-bold text-white">8 Signature Studio Themes</h2>
+                  <p className="mt-1 text-sm text-slate-400">Filter by style or preview a transformation request.</p>
+                </div>
+                <select
+                  value={selectedTheme}
+                  onChange={(e) => setSelectedTheme(e.target.value)}
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="all">All 8 Themes</option>
+                  {THEMES.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredThemes.map((theme) => (
+                  <div
+                    key={theme.id}
+                    className={`flex flex-col justify-between rounded-2xl border border-slate-800 bg-gradient-to-br ${theme.accent} p-5`}
+                  >
+                    <div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                        {theme.tag}
+                      </span>
+                      <h3 className="mt-2 text-lg font-semibold text-white">{theme.name}</h3>
+                      <p className="mt-2 text-sm text-slate-300">{theme.desc}</p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setUploadPreview(null);
+                        setArtistNotes("");
+                        setActiveModal({ type: "try", theme });
+                      }}
+                      className="mt-5 w-full rounded-xl border border-amber-400/40 bg-slate-950/70 py-2 text-sm font-medium text-amber-200 hover:bg-amber-400 hover:text-slate-950"
+                    >
+                      Try This Style
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Subscriptions */}
+            <section id="subscriptions" className="border-y border-slate-800/80 bg-slate-900/40 py-16">
+              <div className="mx-auto max-w-6xl px-4">
+                <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+                  <div>
+                    <h2 className="text-2xl font-bold text-white">Monthly Memberships</h2>
+                    <p className="mt-1 text-sm text-slate-400">Save 20% when billed annually.</p>
+                  </div>
+                  <div className="flex items-center gap-3 rounded-full border border-slate-700 bg-slate-950 px-4 py-2 text-sm">
+                    <span className={!annualBilling ? "font-semibold text-amber-300" : "text-slate-400"}>Monthly</span>
+                    <button
+                      onClick={() => setAnnualBilling((v) => !v)}
+                      className="relative h-6 w-11 rounded-full bg-amber-500/30 p-0.5 transition"
+                      aria-label="Toggle annual billing"
+                    >
+                      <span
+                        className={`block h-5 w-5 rounded-full bg-amber-400 transition-transform ${
+                          annualBilling ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                    <span className={annualBilling ? "font-semibold text-amber-300" : "text-slate-400"}>Annual (-20%)</span>
+                  </div>
+                </div>
+
+                <div className="mt-8 grid gap-6 md:grid-cols-3">
+                  {PLANS.map((plan) => (
+                    <div
+                      key={plan.name}
+                      className={`rounded-2xl border p-6 ${
+                        plan.featured
+                          ? "border-amber-400 bg-slate-900 shadow-lg shadow-amber-500/10"
+                          : "border-slate-800 bg-slate-950"
+                      }`}
+                    >
+                      <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
+                      <div className="mt-3 flex items-baseline gap-1">
+                        <span className="text-3xl font-bold text-amber-400">${getPrice(plan.monthly)}</span>
+                        <span className="text-sm text-slate-400">/mo</span>
+                      </div>
+                      <ul className="mt-5 space-y-2.5 text-sm text-slate-300">
+                        {plan.perks.map((perk) => (
+                          <li key={perk}>• {perk}</li>
+                        ))}
+                      </ul>
+                      <button
+                        onClick={() =>
+                          addToCart({
+                            id: `${plan.name}-${annualBilling ? "yr" : "mo"}`,
+                            title: `${plan.name} (${annualBilling ? "Annual" : "Monthly"})`,
+                            price: getPrice(plan.monthly),
+                          })
+                        }
+                        className="mt-6 w-full rounded-xl bg-amber-400 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+                      >
+                        Subscribe (Add to Bag)
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Portfolio */}
+            <section id="portfolio" className="mx-auto max-w-6xl px-4 py-16">
+              <h2 className="text-2xl font-bold text-white">Watermarked Portfolio</h2>
+              <p className="mt-1 text-sm text-slate-400">Add prints or digital licenses directly to your bag.</p>
+              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {PORTFOLIO.map((piece) => (
+                  <div key={piece.id} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900">
+                    <div className="relative flex h-48 items-center justify-center bg-gradient-to-tr from-slate-950 via-slate-800 to-amber-950/50 p-4 text-center">
+                      <span className="rotate-[-12deg] rounded border border-amber-300/30 px-3 py-1 text-xs font-semibold tracking-widest text-amber-200/80">
+                        {piece.watermark}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between p-4">
+                      <div>
+                        <h3 className="font-semibold text-white">{piece.title}</h3>
+                        <p className="text-xs text-slate-400">{piece.theme}</p>
+                      </div>
+                      <button
+                        onClick={() => addToCart(piece)}
+                        className="rounded-lg bg-amber-500/20 px-3 py-1.5 text-sm font-medium text-amber-200 hover:bg-amber-500/30"
+                      >
+                        +${piece.price}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Booking Form */}
+            <section id="booking" className="border-t border-slate-800/80 bg-slate-900/40 py-16">
+              <div className="mx-auto max-w-3xl px-4">
+                <h2 className="text-2xl font-bold text-white">Book a Custom Photo or Pet Session</h2>
+                <p className="mt-1 text-sm text-slate-400">Request real-world shoots, equine portraits, or custom commissions.</p>
+
+                {bookingSubmitted ? (
+                  <div className="mt-6 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-6 text-amber-100">
+                    <p className="font-semibold">Request logged in your preview session.</p>
+                    <p className="mt-1 text-sm text-amber-200/80">
+                      Connect a free Google Form or Formspree endpoint in the Zero-Cost Launch Guide to receive bookings straight to your inbox.
+                    </p>
+                    <button
+                      onClick={() => {
+                        setBookingSubmitted(false);
+                        setBookingForm({ name: "", email: "", sessionType: "Pet & Equine Shoot", notes: "" });
+                      }}
+                      className="mt-4 rounded-lg bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950"
+                    >
+                      Send Another Request
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setBookingSubmitted(true);
+                    }}
+                    className="mt-6 space-y-4 rounded-2xl border border-slate-800 bg-slate-950 p-6"
+                  >
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <input
+                        required
+                        type="text"
+                        placeholder="Your name"
+                        value={bookingForm.name}
+                        onChange={(e) => setBookingForm({ ...bookingForm, name: e.target.value })}
+                        className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+                      />
+                      <input
+                        required
+                        type="email"
+                        placeholder="Email address"
+                        value={bookingForm.email}
+                        onChange={(e) => setBookingForm({ ...bookingForm, email: e.target.value })}
+                        className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                    <select
+                      value={bookingForm.sessionType}
+                      onChange={(e) => setBookingForm({ ...bookingForm, sessionType: e.target.value })}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+                    >
+                      <option>Pet &amp; Equine Shoot</option>
+                      <option>Western / Outdoor Portrait</option>
+                      <option>Memorial Tribute Commission</option>
+                      <option>Holiday Bundle</option>
+                    </select>
+                    <textarea
+                      rows="3"
+                      placeholder="Tell me about your pet, horse, or vision..."
+                      value={bookingForm.notes}
+                      onChange={(e) => setBookingForm({ ...bookingForm, notes: e.target.value })}
+                      className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+                    >
+                      Request Session
+                    </button>
+                  </form>
+                )}
+              </div>
+            </section>
+
+            {/* Footer */}
+            <footer className="border-t border-slate-800 py-8 text-center text-sm text-slate-400">
+              <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row">
+                <span>LensinShade AI Studio</span>
+                <button
+                  onClick={() => setActiveModal({ type: "guide" })}
+                  className="text-amber-300 underline hover:text-amber-200"
+                >
+                  Zero-Cost Launch Guide
+                </button>
+              </div>
+            </footer>
+
+            {/* Modals */}
+            {activeModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+                <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6">
+                  {activeModal.type === "try" && (
+                    <>
+                      <h3 className="text-xl font-bold text-white">Try: {activeModal.theme?.name}</h3>
+                      <p className="mt-1 text-sm text-slate-400">Preview your photo locally before placing an order.</p>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="mt-4 block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-amber-400 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-slate-950"
+                      />
+                      {uploadPreview && (
+                        <img
+                          src={uploadPreview}
+                          alt="Uploaded preview"
+                          className="mt-4 max-h-52 w-full rounded-xl object-cover"
+                        />
+                      )}
+                      <textarea
+                        rows="2"
+                        placeholder="Artist notes (lighting, outfit, pet name)..."
+                        value={artistNotes}
+                        onChange={(e) => setArtistNotes(e.target.value)}
+                        className="mt-4 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+                      />
+                      <div className="mt-3 flex gap-2">
+                        {["Digital Download", "High-Res Print"].map((opt) => (
+                          <button
+                            key={opt}
+                            onClick={() => setDeliveryType(opt)}
+                            className={`flex-1 rounded-lg border py-2 text-xs font-medium ${
+                              deliveryType === opt
+                                ? "border-amber-400 bg-amber-500/20 text-amber-200"
+                                : "border-slate-700 text-slate-400"
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="mt-5 flex justify-end gap-2">
+                        <button
+                          onClick={() => setActiveModal(null)}
+                          className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300"
+                        >
+                          Close
+                        </button>
+                        <button
+                          onClick={() => {
+                            addToCart({
+                              id: Date.now(),
+                              title: `${activeModal.theme?.name} (${deliveryType})`,
+                              price: deliveryType === "High-Res Print" ? 35 : 19,
+                            });
+                            setActiveModal(null);
+                          }}
+                          className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                        >
+                          Add Concept to Bag
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {activeModal.type === "cart" && (
+                    <>
+                      <h3 className="text-xl font-bold text-white">Your Bag</h3>
+                      {cart.length === 0 ? (
+                        <p className="mt-4 text-sm text-slate-400">Your bag is empty.</p>
+                      ) : (
+                        <ul className="mt-4 space-y-2 text-sm">
+                          {cart.map((item, idx) => (
+                            <li key={`${item.id}-${idx}`} className="flex justify-between rounded-lg bg-slate-950 px-3 py-2">
+                              <span>{item.title}</span>
+                              <span className="text-amber-300">${item.price}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-4 flex items-center justify-between border-t border-slate-800 pt-3 font-semibold">
+                        <span>Estimated Total</span>
+                        <span className="text-amber-400">${cartTotal}</span>
+                      </div>
+                      <p className="mt-2 text-xs text-slate-400">
+                        Demo checkout: connect Ko-fi or Stripe Payment Links to collect real payments.
+                      </p>
+                      <div className="mt-5 flex justify-end gap-2">
+                        {cart.length > 0 && (
+                          <button
+                            onClick={() => setCart([])}
+                            className="rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-300"
+                          >
+                            Clear
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setActiveModal(null)}
+                          className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </>
+                  )}
+
+                  {activeModal.type === "guide" && (
+                    <>
+                      <h3 className="text-xl font-bold text-white">Zero-Cost Launch Guide</h3>
+                      <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-slate-300">
+                        <li>Host free on GitHub + Vercel (already connected).</li>
+                        <li>Create a free Ko-fi or Stripe Payment Link account for subscriptions.</li>
+                        <li>Use a free Google Form to collect customer photos into Google Drive.</li>
+                        <li>Share your Vercel link on TikTok and Instagram with before/after clips.</li>
+                      </ol>
+                      <div className="mt-5 flex justify-end">
+                        <button
+                          onClick={() => setActiveModal(null)}
+                          className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-slate-950"
+                        >
+                          Got It
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById("root"));
+      root.render(<App />);
     </script>
   </body>
 </html>
